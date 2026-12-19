@@ -1,0 +1,10 @@
+import { useEffect,useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+export default function Dashboard(){
+ const {user}=useAuth();const [data,setData]=useState({listings:[],sent:[],received:[],exchanges:[]});
+ useEffect(()=>{Promise.all([api.get("/tickets/my-listings"),api.get("/requests/sent"),api.get("/requests/received"),api.get("/exchanges")]).then(([l,s,r,e])=>setData({listings:l.data,sent:s.data,received:r.data,exchanges:e.data})).catch(()=>{});},[]);
+ const cards=[["My Listings",data.listings.length,"/my-listings"],["Tickets Requested",data.sent.length,"/my-requests"],["Incoming Requests",data.received.filter(r=>r.status==="Pending").length,"/received-requests"],["Active Exchanges",data.exchanges.filter(e=>e.confirmationStatus!=="Confirmed").length,"/exchanges"],["Completed Exchanges",data.exchanges.filter(e=>e.confirmationStatus==="Confirmed").length,"/exchanges"]];
+ return <div className="page"><header className="page-header"><div><span className="eyebrow">STUDENT DASHBOARD</span><h1>Hello, {user?.name}</h1></div><Link className="btn btn-primary" to="/post-ticket">Post Ticket</Link></header><div className="stat-grid">{cards.map(([title,value,link])=><Link className="stat-card" key={title} to={link}><small>{title}</small><strong>{value}</strong></Link>)}</div><div className="dashboard-grid"><section className="panel"><h2>Quick Navigation</h2><div className="quick-links">{["My Listings","My Requests","Received Requests","Active Exchanges","Exchange History","Notifications","My Profile"].map((t,i)=><Link key={t} to={["/my-listings","/my-requests","/received-requests","/exchanges","/exchanges","/notifications","/profile"][i]}>{t}</Link>)}</div></section><section className="panel"><h2>Recent Listings</h2>{data.listings.slice(0,5).map(t=><div className="list-row" key={t._id}><b>{t.eventName}</b><span>{t.status}</span></div>)}{data.listings.length===0&&<p className="muted">No listings yet.</p>}</section></div></div>;
+}
